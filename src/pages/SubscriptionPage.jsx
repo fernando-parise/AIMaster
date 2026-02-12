@@ -1,8 +1,12 @@
 import React, { useState, useEffect } from 'react';
+import { maskCpfCnpj, onlyNumbers } from '../utils/maskCpfCnpj';
 
 const SubscriptionPage = () => {
   const [isVisible, setIsVisible] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState(null);
+  const [showForm, setShowForm] = useState(false);
+  const [cpfCnpj, setCpfCnpj] = useState('');
+  const [cpfCnpjError, setCpfCnpjError] = useState('');
   
   useEffect(() => {
     // Animation effect for content
@@ -91,8 +95,32 @@ const SubscriptionPage = () => {
   
   const handleSubscribe = (planId) => {
     setSelectedPlan(planId);
-    // In a real application, this would redirect to a payment page or open a payment modal
-    console.log(`Selected plan: ${planId}`);
+    setShowForm(true);
+    setCpfCnpj('');
+    setCpfCnpjError('');
+  };
+
+  const handleCpfCnpjChange = (e) => {
+    const masked = maskCpfCnpj(e.target.value);
+    setCpfCnpj(masked);
+    setCpfCnpjError('');
+  };
+
+  const handleFormSubmit = (e) => {
+    e.preventDefault();
+    const digits = onlyNumbers(cpfCnpj);
+    if (digits.length !== 11 && digits.length !== 14) {
+      setCpfCnpjError('Informe um CPF (11 dígitos) ou CNPJ (14 dígitos) válido.');
+      return;
+    }
+    // In a real application, this would proceed to payment
+    console.log(`Plan: ${selectedPlan}, CPF/CNPJ: ${cpfCnpj}`);
+    setShowForm(false);
+  };
+
+  const handleCloseForm = () => {
+    setShowForm(false);
+    setSelectedPlan(null);
   };
   
   return (
@@ -256,7 +284,7 @@ const SubscriptionPage = () => {
           <p className="text-xl text-gray-300 mb-8">
             Participe da nossa comunidade, aprenda com especialistas e desenvolva suas habilidades profissionais
           </p>
-          <a 
+          <a
             href="#plans"
             className="bg-yellow-500 hover:bg-yellow-400 text-black font-semibold px-8 py-3 rounded transition-colors inline-block"
           >
@@ -264,6 +292,53 @@ const SubscriptionPage = () => {
           </a>
         </div>
       </div>
+
+      {/* CPF/CNPJ Subscription Modal */}
+      {showForm && (
+        <div className="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50 px-4">
+          <div className="bg-gray-900 rounded-lg p-8 max-w-md w-full border border-gray-700">
+            <div className="flex justify-between items-center mb-6">
+              <h3 className="text-2xl font-bold">Finalizar assinatura</h3>
+              <button
+                onClick={handleCloseForm}
+                className="text-gray-400 hover:text-white text-2xl leading-none"
+              >
+                &times;
+              </button>
+            </div>
+            <p className="text-gray-300 mb-6">
+              Informe seu CPF ou CNPJ para prosseguir com a assinatura{' '}
+              <span className="text-yellow-400 font-semibold">
+                {subscriptionPlans.find((p) => p.id === selectedPlan)?.name}
+              </span>.
+            </p>
+            <form onSubmit={handleFormSubmit}>
+              <label htmlFor="cpfCnpj" className="block text-sm font-medium text-gray-300 mb-2">
+                CPF / CNPJ
+              </label>
+              <input
+                id="cpfCnpj"
+                type="text"
+                inputMode="numeric"
+                value={cpfCnpj}
+                onChange={handleCpfCnpjChange}
+                placeholder="000.000.000-00 ou 00.000.000/0000-00"
+                maxLength={18}
+                className="w-full px-4 py-3 rounded bg-gray-800 border border-gray-600 text-white placeholder-gray-500 focus:outline-none focus:border-yellow-400 transition-colors"
+              />
+              {cpfCnpjError && (
+                <p className="text-red-400 text-sm mt-2">{cpfCnpjError}</p>
+              )}
+              <button
+                type="submit"
+                className="w-full mt-6 bg-yellow-500 hover:bg-yellow-400 text-black font-semibold py-3 rounded transition-colors"
+              >
+                Continuar para pagamento
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
